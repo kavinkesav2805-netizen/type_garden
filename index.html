@@ -11,7 +11,7 @@
 <link id="tg-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23000'/%3E%3Ccircle cx='16' cy='15' r='9' fill='%23FF1400'/%3E%3Cpath d='M16 15a2 2 0 1 1 2 2a4 4 0 1 1-4-4a6 6 0 1 1 6 6' fill='none' stroke='%23FFB4A8' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=DM+Mono:wght@400;500&family=Fredericka+the+Great&family=Patrick+Hand&family=Permanent+Marker&family=Playfair+Display:wght@700&family=Silkscreen:wght@700&family=Special+Elite&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
 <style>
 @layer reset, base, components, responsive, utilities;
 
@@ -893,6 +893,102 @@
   }
   .chip-btn.active .chip-dot { background: #FFFFFF; }
 
+  /* Lyrics Art Font & WigglyPaint Brush Pickers */
+  .font-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .font-btn {
+    background: #000000;
+    border: 1px solid #242424;
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 130ms ease, background-color 130ms ease;
+    min-width: 0;
+  }
+  .font-btn:hover { border-color: #555555; }
+  .font-btn.active {
+    border-color: #FFFFFF;
+    background: #171717;
+  }
+  .font-btn:focus-visible,
+  .wiggle-btn:focus-visible {
+    outline: 2px solid #FFFFFF;
+    outline-offset: 2px;
+  }
+  .font-sample {
+    font-size: 16px;
+    line-height: 1.25;
+    color: #FFFFFF;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .font-meta {
+    font-size: 10px;
+    color: #8C8C8C;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .font-btn.active .font-meta { color: #BDBDBD; }
+
+  .wiggle-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .wiggle-btn {
+    background: #000000;
+    border: 1px solid #242424;
+    border-radius: 8px;
+    padding: 7px 6px;
+    cursor: pointer;
+    color: #BDBDBD;
+    font-size: 11px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: border-color 130ms ease, background-color 130ms ease, color 130ms ease;
+  }
+  .wiggle-btn[data-wiggle="off"] {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 6px 11px;
+  }
+  .wiggle-btn:hover { border-color: #555555; color: #FFFFFF; }
+  .wiggle-btn.active {
+    border-color: #FFFFFF;
+    background: #171717;
+    color: #FFFFFF;
+  }
+  .wiggle-btn .w-sub {
+    font-size: 9px;
+    color: #777777;
+    letter-spacing: 0.02em;
+  }
+  .wiggle-btn.active .w-sub { color: #BDBDBD; }
+  .wiggle-subcontrols {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 11px;
+    background: #050505;
+    border: 1px solid #222222;
+    border-radius: 10px;
+  }
+  .wiggle-subcontrols[hidden] { display: none; }
+
   /* Slider rows */
   .slider-row {
     display: flex;
@@ -1466,6 +1562,50 @@
 </style>
 </head>
 <body>
+<!-- Hidden SVG Turbulence Displacement Filters for WigglyPaint 3-Frame Line Boil -->
+<svg id="tg-wiggle-filters" aria-hidden="true" style="position:fixed;width:0;height:0;pointer-events:none;overflow:hidden">
+  <defs>
+    <!-- Soft organic marker / pencil boil (3 frames) -->
+    <filter id="tg-wf-soft-0" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.017 0.021" numOctaves="2" seed="11" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="6.2" in="SourceGraphic" in2="n" scale="6.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tg-wf-soft-1" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.017 0.021" numOctaves="2" seed="47" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="6.2" in="SourceGraphic" in2="n" scale="6.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tg-wf-soft-2" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.017 0.021" numOctaves="2" seed="89" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="6.2" in="SourceGraphic" in2="n" scale="6.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- Rough grainy chalk / crayon tooth boil (3 frames) -->
+    <filter id="tg-wf-rough-0" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.068" numOctaves="3" seed="17" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="8.0" in="SourceGraphic" in2="n" scale="8.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tg-wf-rough-1" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.068" numOctaves="3" seed="53" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="8.0" in="SourceGraphic" in2="n" scale="8.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tg-wf-rough-2" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.068" numOctaves="3" seed="97" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="8.0" in="SourceGraphic" in2="n" scale="8.0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- Wild cartoon squigglevision wave boil (3 frames) -->
+    <filter id="tg-wf-wild-0" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.013 0.016" numOctaves="2" seed="23" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="12.5" in="SourceGraphic" in2="n" scale="12.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tg-wf-wild-1" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.013 0.016" numOctaves="2" seed="61" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="12.5" in="SourceGraphic" in2="n" scale="12.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="tg-wf-wild-2" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.013 0.016" numOctaves="2" seed="103" result="n"/>
+      <feDisplacementMap class="tg-wf-disp" data-base="12.5" in="SourceGraphic" in2="n" scale="12.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
 <div id="app" data-tg="app" class="mode-type">
   <!-- TYPE MODE -->
   <canvas id="type-canvas"></canvas>
@@ -1650,7 +1790,43 @@
         </details>
       </div>
 
-      <!-- 3. Frame, Motion & Garden -->
+      <!-- 3. Wiggly Sketch & Art Font Styles -->
+      <div class="panel-section">
+        <div class="section-head">
+          <div class="section-label">Wiggly Sketch Effect</div>
+          <span class="audio-meta">WigglyPaint style</span>
+        </div>
+        <div id="lyrics-wiggle-grid" class="wiggle-grid" role="group" aria-label="Wiggly sketch animation style"></div>
+
+        <div id="lyrics-wiggle-controls" class="wiggle-subcontrols" hidden>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="lyrics-wiggle-amp">Squiggle intensity</label>
+              <span id="lyrics-wiggle-amp-val" class="slider-val">1.0&times;</span>
+            </div>
+            <input type="range" id="lyrics-wiggle-amp" min="0.4" max="2.0" step="0.1" value="1.0">
+          </div>
+          <div class="section-head">
+            <span class="audio-meta">Boil speed</span>
+          </div>
+          <div id="lyrics-wiggle-fps-seg" class="seg-row" role="group" aria-label="Squiggle boil speed">
+            <button type="button" class="seg-btn" data-wfps="6">Slow &middot; 6</button>
+            <button type="button" class="seg-btn active" data-wfps="9">Wiggly &middot; 9</button>
+            <button type="button" class="seg-btn" data-wfps="14">Fast &middot; 14</button>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip-btn active" data-toggle="wiggleDoodles"><span class="chip-dot"></span>Sketch doodles &amp; underlines</button>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top:4px">
+          <div class="section-label">Art Font Style</div>
+          <span id="lyrics-font-badge" class="audio-meta">Editorial</span>
+        </div>
+        <div id="lyrics-font-grid" class="font-grid" role="group" aria-label="Lyrics art font style"></div>
+      </div>
+
+      <!-- 4. Frame, Motion & Garden -->
       <div class="panel-section">
         <div class="section-label">Frame &amp; Animation</div>
         <div id="lyrics-aspect-seg" class="seg-row" role="group" aria-label="Video aspect ratio">
@@ -1697,7 +1873,7 @@
             <label id="lyrics-density-label" for="lyrics-density">Garden density</label>
             <span id="lyrics-density-val" class="slider-val">1.0</span>
           </div>
-          <input type="range" id="lyrics-density" min="0.5" max="1.6" step="0.1" value="1.0">
+          <input type="range" id="lyrics-density" min="0" max="1.6" step="0.1" value="1.0">
         </div>
 
         <button type="button" id="lyrics-regrow" class="pill-btn">Regrow gardens</button>
@@ -2464,6 +2640,27 @@
     '4:5':  { w: 1080, h: 1350, label: '4:5' }
   };
 
+  const LYRICS_FONTS = [
+    { id: 'serif',  label: 'Editorial',    sub: 'Classic serif',    sample: 'Bloom',    family: '"Playfair Display", Georgia, serif',     weight: 700, scale: 1.00, loadSpec: '700 48px "Playfair Display"' },
+    { id: 'marker', label: 'Hand Marker',  sub: 'Sketchbook ink',   sample: 'Wiggle',   family: '"Caveat", cursive',                      weight: 700, scale: 1.28, loadSpec: '700 48px "Caveat"' },
+    { id: 'comic',  label: 'Notebook',     sub: 'Felt-tip pen',     sample: 'Doodle',   family: '"Patrick Hand", cursive',                weight: 400, scale: 1.14, loadSpec: '400 48px "Patrick Hand"' },
+    { id: 'brush',  label: 'Street Brush', sub: 'Bold sharpie',     sample: 'VIBE',     family: '"Permanent Marker", cursive',            weight: 400, scale: 0.96, loadSpec: '400 48px "Permanent Marker"' },
+    { id: 'chalk',  label: 'Chalk Sketch', sub: 'Crosshatched',     sample: 'Sketch',   family: '"Fredericka the Great", serif',          weight: 400, scale: 1.06, loadSpec: '400 48px "Fredericka the Great"' },
+    { id: 'pixel',  label: 'Arcade Pixel', sub: 'Flipnote 8-bit',   sample: 'PIXEL',    family: '"Silkscreen", monospace',                weight: 700, scale: 0.82, loadSpec: '700 48px "Silkscreen"' },
+    { id: 'gothic', label: 'Blackletter',  sub: 'Ink calligraphy',  sample: 'Nocturne', family: '"UnifrakturMaguntia", serif',            weight: 400, scale: 1.14, loadSpec: '400 48px "UnifrakturMaguntia"' },
+    { id: 'zine',   label: 'Typewriter',   sub: 'Indie zine',       sample: 'Zine',     family: '"Special Elite", monospace',             weight: 400, scale: 0.94, loadSpec: '400 48px "Special Elite"' }
+  ];
+
+  const LYRICS_WIGGLE_STYLES = [
+    { id: 'off',    label: 'Clean',    sub: 'No squiggle',    filter: null },
+    { id: 'marker', label: 'Marker',   sub: 'Wiggly ink',     filter: 'soft' },
+    { id: 'pencil', label: 'Pencil',   sub: '2-stroke sketch',filter: 'soft' },
+    { id: 'chalk',  label: 'Chalk',    sub: 'Dry crayon',     filter: 'rough' },
+    { id: 'pixel',  label: 'Pixel',    sub: 'Flipnote DS',    filter: 'pixel' },
+    { id: 'wild',   label: 'Squiggle', sub: 'Cartoon boil',   filter: 'wild' },
+    { id: 'neon',   label: 'Glow Pen', sub: 'Wiggly neon',    filter: 'soft' }
+  ];
+
   const DEMO_LYRICS = `[00:00.20] Cold air drifting through the open glass
 [00:03.60] Two sleeves pulled over quiet hands
 [00:07.10] Golden light fading down the coast
@@ -2553,21 +2750,177 @@
       fill: (p, col, sharp) => { g.beginPath(); if (sharp) traceSharpPath(g, p, true); else tracePath(g, p, true); g.fillStyle = col; g.fill(); },
       stroke: (p, col, w, sharp) => { g.beginPath(); if (sharp) traceSharpPath(g, p, false); else tracePath(g, p, false); g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); },
       rect: (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); },
-      text: (ch, x, y, S, col, outlineCol) => {
-        g.font = `700 ${S}px ${FONT_FAMILY}`;
+      text: (ch, x, y, S, col, outlineCol, opts) => {
+        const fs = opts && opts.fontSpec;
+        const fontW = fs ? fs.weight : 700;
+        const fontSz = S * (fs ? fs.scale : 1);
+        const fontFam = fs ? fs.family : FONT_FAMILY;
+        const wig = opts && opts.wiggle;
+
+        g.font = `${fontW} ${fontSz}px ${fontFam}`;
         g.textAlign = 'center';
         g.textBaseline = 'alphabetic';
-        if (outlineCol) {
-          g.save();
-          g.strokeStyle = outlineCol;
-          g.lineWidth = Math.max(2, S * 0.036);
-          g.lineJoin = 'round';
-          g.miterLimit = 2;
-          g.strokeText(ch, x, y);
-          g.restore();
+
+        if (!wig || wig.style === 'off') {
+          if (outlineCol) {
+            g.save();
+            g.strokeStyle = outlineCol;
+            g.lineWidth = Math.max(2, fontSz * 0.036);
+            g.lineJoin = 'round';
+            g.miterLimit = 2;
+            g.strokeText(ch, x, y);
+            g.restore();
+          }
+          g.fillStyle = col;
+          g.fillText(ch, x, y);
+          return;
         }
-        g.fillStyle = col;
-        g.fillText(ch, x, y);
+
+        const f = wig.frameIdx || 0;
+        const id = wig.id || 1;
+        const a = wig.amp || 1;
+        const j1 = hash(id * 11.31 + f * 29.73) * 2 - 1;
+        const j2 = hash(id * 17.89 + f * 43.17) * 2 - 1;
+        const j3 = hash(id * 23.13 + f * 59.31) * 2 - 1;
+        const accent = wig.accent || col;
+        const accent2 = wig.accent2 || accent;
+
+        g.save();
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+        g.miterLimit = 2;
+
+        if (wig.style === 'marker') {
+          g.translate(x + j1 * fontSz * 0.013 * a, y + j2 * fontSz * 0.013 * a);
+          g.rotate(j3 * 0.022 * a);
+          if (outlineCol) {
+            g.strokeStyle = outlineCol;
+            g.lineWidth = Math.max(2.5, fontSz * 0.052);
+            g.strokeText(ch, 0, 0);
+          }
+          // Subtle felt-tip bleed pass
+          g.globalAlpha = 0.28;
+          g.fillStyle = accent;
+          g.fillText(ch, -j2 * fontSz * 0.020 * a, j1 * fontSz * 0.018 * a);
+          g.globalAlpha = 1;
+          g.strokeStyle = col;
+          g.lineWidth = Math.max(1.5, fontSz * 0.022);
+          g.strokeText(ch, 0, 0);
+          g.fillStyle = col;
+          g.fillText(ch, 0, 0);
+        } else if (wig.style === 'pencil') {
+          g.translate(x + j1 * fontSz * 0.014 * a, y + j2 * fontSz * 0.014 * a);
+          g.rotate(j3 * 0.026 * a);
+          if (outlineCol) {
+            g.globalAlpha = 0.55;
+            g.strokeStyle = outlineCol;
+            g.lineWidth = Math.max(2.2, fontSz * 0.044);
+            g.strokeText(ch, 0, 0);
+          }
+          // Light graphite interior shading
+          g.globalAlpha = 0.24;
+          g.fillStyle = col;
+          g.fillText(ch, 0, 0);
+          // Three offset hand-sketched graphite contour strokes
+          g.globalAlpha = 0.94;
+          g.strokeStyle = col;
+          g.lineWidth = Math.max(1.6, fontSz * 0.026);
+          g.strokeText(ch, 0, 0);
+
+          g.globalAlpha = 0.62;
+          g.lineWidth = Math.max(1.2, fontSz * 0.019);
+          g.strokeText(ch, j1 * fontSz * 0.024 * a, -j2 * fontSz * 0.022 * a);
+
+          g.globalAlpha = 0.42;
+          g.strokeStyle = accent;
+          g.lineWidth = Math.max(1.0, fontSz * 0.015);
+          g.strokeText(ch, -j2 * fontSz * 0.020 * a, j3 * fontSz * 0.022 * a);
+        } else if (wig.style === 'chalk') {
+          g.translate(x + j1 * fontSz * 0.013 * a, y + j2 * fontSz * 0.013 * a);
+          g.rotate(j3 * 0.024 * a);
+          if (outlineCol) {
+            g.globalAlpha = 0.5;
+            g.strokeStyle = outlineCol;
+            g.lineWidth = Math.max(2, fontSz * 0.042);
+            g.strokeText(ch, 0, 0);
+          }
+          // Soft dry-media fill
+          g.globalAlpha = 0.84;
+          g.fillStyle = col;
+          g.fillText(ch, 0, 0);
+          // Stippled broken chalk edges
+          g.setLineDash([Math.max(3, fontSz * 0.055), Math.max(2, fontSz * 0.032)]);
+          g.lineDashOffset = f * fontSz * 0.048;
+          g.globalAlpha = 0.72;
+          g.strokeStyle = col;
+          g.lineWidth = Math.max(1.8, fontSz * 0.032);
+          g.strokeText(ch, j1 * fontSz * 0.016 * a, j2 * fontSz * 0.016 * a);
+          g.globalAlpha = 0.44;
+          g.strokeStyle = accent;
+          g.lineWidth = Math.max(1.4, fontSz * 0.022);
+          g.strokeText(ch, -j2 * fontSz * 0.020 * a, -j1 * fontSz * 0.018 * a);
+          g.setLineDash([]);
+        } else if (wig.style === 'pixel') {
+          const step = Math.max(2, Math.round(fontSz * 0.016));
+          const px = Math.round(j1 * 1.4 * a) * step;
+          const py = Math.round(j2 * 1.4 * a) * step;
+          g.translate(x + px, y + py);
+          // Hard retro Flipnote offset shadow
+          g.fillStyle = accent;
+          g.fillText(ch, Math.round(fontSz * 0.048), Math.round(fontSz * 0.048));
+          if (outlineCol) {
+            g.strokeStyle = outlineCol;
+            g.lineWidth = Math.max(2, fontSz * 0.038);
+            g.strokeText(ch, 0, 0);
+          }
+          g.fillStyle = col;
+          g.fillText(ch, 0, 0);
+        } else if (wig.style === 'wild') {
+          g.translate(x + j2 * fontSz * 0.018 * a, y + j1 * fontSz * 0.016 * a);
+          g.rotate(j3 * 0.055 * a);
+          g.scale(1 + j1 * 0.052 * a, 1 - j1 * 0.042 * a);
+          // Bold animated comic drop shadow
+          g.fillStyle = accent;
+          g.fillText(ch, fontSz * 0.052, fontSz * 0.048);
+          // Chunky ink separation rim
+          g.strokeStyle = wig.bg || outlineCol || accent2;
+          g.lineWidth = Math.max(3, fontSz * 0.068);
+          g.strokeText(ch, 0, 0);
+          // Primary fill + thin accent outline sparkle
+          g.fillStyle = col;
+          g.fillText(ch, 0, 0);
+          g.globalAlpha = 0.35;
+          g.strokeStyle = accent2;
+          g.lineWidth = Math.max(1.2, fontSz * 0.016);
+          g.strokeText(ch, -j1 * fontSz * 0.015 * a, -j2 * fontSz * 0.015 * a);
+        } else if (wig.style === 'neon') {
+          g.translate(x + j1 * fontSz * 0.013 * a, y + j2 * fontSz * 0.013 * a);
+          g.rotate(j3 * 0.024 * a);
+          // Luminous outer bloom
+          g.shadowColor = accent;
+          g.shadowBlur = fontSz * 0.28 * Math.min(1.5, a);
+          g.globalAlpha = 0.85;
+          g.strokeStyle = accent;
+          g.lineWidth = Math.max(2.6, fontSz * 0.062);
+          g.strokeText(ch, 0, 0);
+          // Mid chromatic ring
+          g.shadowColor = accent2;
+          g.shadowBlur = fontSz * 0.12 * Math.min(1.5, a);
+          g.globalAlpha = 0.92;
+          g.strokeStyle = accent2;
+          g.lineWidth = Math.max(1.6, fontSz * 0.028);
+          g.strokeText(ch, j1 * fontSz * 0.010 * a, -j2 * fontSz * 0.010 * a);
+          // Crisp luminous core
+          g.shadowBlur = 0;
+          g.globalAlpha = 1;
+          g.fillStyle = col;
+          g.fillText(ch, 0, 0);
+        } else {
+          g.fillStyle = col;
+          g.fillText(ch, x, y);
+        }
+
+        g.restore();
       }
     };
   }
@@ -2808,6 +3161,11 @@
         boil: true,
         butterflies: false,
         density: 1.0,
+        font: 'serif',
+        wiggle: 'off',
+        wiggleAmp: 1.0,
+        wiggleFps: 9,
+        wiggleDoodles: true,
         seed: 42,
         fps: 30,
         playing: false,
@@ -2953,12 +3311,21 @@
       };
     }
 
-    mw(ch) {
-      if (this.cache[ch] != null) return this.cache[ch];
-      this.g.font = `700 100px ${FONT_FAMILY}`;
+    lyricsFontSpec() {
+      return LYRICS_FONTS.find(f => f.id === this.lyrics.font) || LYRICS_FONTS[0];
+    }
+
+    mw(ch, fontSpec) {
+      const fs = fontSpec || this._activeFontSpec;
+      const key = (fs && fs.id !== 'serif') ? `${fs.id}|${ch}` : ch;
+      if (this.cache[key] != null) return this.cache[key];
+      const weight = fs ? fs.weight : 700;
+      const sz = 100 * (fs ? fs.scale : 1);
+      const fam = fs ? fs.family : FONT_FAMILY;
+      this.g.font = `${weight} ${sz}px ${fam}`;
       let w = this.g.measureText(ch).width / 100;
       if (ch === ' ') w *= 1.4;
-      return (this.cache[ch] = w);
+      return (this.cache[key] = w);
     }
 
     /* -----------------------------------------------------------------------
@@ -3073,6 +3440,12 @@
     }
 
     gen(l, densityOverride) {
+      if (densityOverride === 0) {
+        l.els = [];
+        l.endEls = null;
+        l.tend = [];
+        return;
+      }
       if (this.theme === 'alpine') {
         this.genAlpine(l, densityOverride);
         return;
@@ -3185,6 +3558,10 @@
     }
 
     genEnd(l, rel, densityOverride) {
+      if (densityOverride === 0) {
+        l.endEls = null;
+        return;
+      }
       if (this.theme === 'alpine') {
         this.genEndAlpine(l, rel, densityOverride);
         return;
@@ -10358,7 +10735,7 @@
           c[1] += (ty - c[1]) * 0.07;
         }
       }
-      const f = st.boil ? Math.floor(now / 120) : 0;
+      const f = st.boilFrame != null ? st.boilFrame : (st.boil ? Math.floor(now / 120) : 0);
       const amp = st.boil ? Math.max(0.8, S * 0.01) : 0;
       const kd = l => l.dead != null ? 1 - eo((now - l.dead) / st.wither) : 1;
 
@@ -10410,9 +10787,17 @@
 
       draw(0);
       const outlineCol = this.theme !== 'flora' ? st.C.vein : null;
+      const hasTextOpts = !!(st.fontSpec || st.wiggle);
       for (const l of L) {
         if (l.ch !== ' ' && (st.textAll || l.dead == null)) {
-          B.text(l.ch, l.x, l.y, S, st.C.text, outlineCol);
+          if (hasTextOpts) {
+            B.text(l.ch, l.x, l.y, S, st.C.text, outlineCol, {
+              fontSpec: st.fontSpec || null,
+              wiggle: st.wiggle ? { ...st.wiggle, id: l.id } : null
+            });
+          } else {
+            B.text(l.ch, l.x, l.y, S, st.C.text, outlineCol);
+          }
         }
       }
       draw(1);
@@ -11536,6 +11921,8 @@
       const isTall = H > W;
       const plans = [];
 
+      this._activeFontSpec = this.lyricsFontSpec();
+      try {
       this.lyrics.lines.forEach((ln, lineIdx) => {
         const text = ln.text;
         const lineSeed = (this.lyrics.seed * 7919 + lineIdx * 104729 + 13) | 0;
@@ -11689,6 +12076,9 @@
           W, H
         });
       });
+      } finally {
+        this._activeFontSpec = null;
+      }
 
       this.lyrics.plans = plans;
       this.syncLyricsCanvasSize();
@@ -11793,23 +12183,220 @@
       return null;
     }
 
-    renderLyricsFrame(g, W, H, tSec) {
+    syncWiggleFilterScales(W, amp) {
+      const key = `${W}|${amp.toFixed(2)}`;
+      if (this._wfKey === key) return;
+      this._wfKey = key;
+      const ratio = (W / 1080) * amp;
+      document.querySelectorAll('#tg-wiggle-filters .tg-wf-disp').forEach(el => {
+        const base = parseFloat(el.dataset.base) || 6;
+        el.setAttribute('scale', (base * ratio).toFixed(2));
+      });
+    }
+
+    drawWiggleDoodles(g, activeLetters, S, C, frameIdx, amp, wigStyle, relMs, W, H, lineIdx, fontSpec) {
+      const live = activeLetters.filter(l => l.ch !== ' ' && l.dead == null);
+      if (live.length < 2) return;
+
+      // Group into contiguous words on the same line
+      const words = [];
+      let cur = null;
+      for (const l of live) {
+        if (!cur || cur.ws !== l.ws || cur.line !== l.line) {
+          cur = { ws: l.ws, line: l.line, letters: [l] };
+          words.push(cur);
+        } else {
+          cur.letters.push(l);
+        }
+      }
+
+      const lwBase = Math.max(2.4, S * (wigStyle === 'pencil' ? 0.026 : wigStyle === 'wild' ? 0.052 : 0.040));
+      const jit = (seed, scale) => (hash(seed + frameIdx * 37.13) * 2 - 1) * scale * amp;
+      const strokeSketch = (pts, col, lw, alpha = 1, closed = false) => {
+        if (pts.length < 2) return;
+        g.save();
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+        if (closed) g.closePath();
+        g.strokeStyle = col;
+        g.lineWidth = lw;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        g.globalAlpha = alpha;
+        if (wigStyle === 'chalk') {
+          g.setLineDash([Math.max(4, lw * 2.2), Math.max(2.5, lw * 1.1)]);
+          g.lineDashOffset = frameIdx * lw * 1.6;
+        } else if (wigStyle === 'neon') {
+          g.shadowColor = col;
+          g.shadowBlur = S * 0.16 * Math.min(1.5, amp);
+        }
+        g.stroke();
+        if (wigStyle === 'pencil') {
+          g.globalAlpha = alpha * 0.45;
+          g.lineWidth = lw * 0.72;
+          g.translate(jit(pts[0][0] * 0.13, S * 0.016), jit(pts[0][1] * 0.17, S * 0.016));
+          g.stroke();
+        }
+        g.restore();
+      };
+
+      // 1. Hand-sketched squiggly underline beneath the focal word of the line
+      let pick = words[0];
+      let bestScore = -1;
+      words.forEach((w, idx) => {
+        const score = w.letters.length + (idx === words.length - 1 ? 0.4 : 0) + hash((lineIdx + 1) * 73 + idx * 19) * 1.6;
+        if (w.letters.length >= 3 && score > bestScore) { bestScore = score; pick = w; }
+      });
+      if (pick && pick.letters.length >= 2) {
+        const first = pick.letters[0], last = pick.letters[pick.letters.length - 1];
+        const age = relMs - first.bRel;
+        const prog = eo((age - 40) / 300);
+        if (prog > 0.05) {
+          const fw = this.mw(first.ch, fontSpec) * S;
+          const lw2 = this.mw(last.ch, fontSpec) * S;
+          const x0 = first.x - fw * 0.48;
+          const x1 = last.x + lw2 * 0.48;
+          const span = Math.max(S * 0.5, x1 - x0);
+          const yBase = first.y + S * 0.17;
+          const colA = lineIdx % 2 === 0 ? C.red : C.blue;
+          const colB = lineIdx % 2 === 0 ? C.blue : C.red;
+          const steps = 18;
+          const p1 = [];
+          for (let i = 0; i <= steps; i++) {
+            const u = (i / steps) * prog;
+            const px = x0 + span * u;
+            const wave = Math.sin(u * Math.PI * (2.6 + (lineIdx % 3) * 0.7) + lineIdx) * S * 0.036;
+            const py = yBase + wave + jit(lineIdx * 211 + i * 17.3, S * 0.022);
+            p1.push([px, py]);
+          }
+          strokeSketch(p1, colA, lwBase, 0.92);
+
+          // Shorter playful second underline stroke beneath
+          const p2 = [];
+          const subProg = Math.max(0, Math.min(1, (prog - 0.18) / 0.82));
+          if (subProg > 0.08) {
+            for (let i = 0; i <= 12; i++) {
+              const u = (i / 12) * subProg;
+              const px = x0 + span * (0.14 + 0.70 * u);
+              const py = yBase + S * 0.085 + Math.cos(u * Math.PI * 2.2) * S * 0.022 + jit(lineIdx * 409 + i * 23.7, S * 0.018);
+              p2.push([px, py]);
+            }
+            strokeSketch(p2, colB, lwBase * 0.68, 0.74);
+          }
+        }
+      }
+
+      // 2. Playful margin doodles around the text block (only once 3+ chars visible)
+      if (live.length < 3) return;
+      let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+      for (const l of live) {
+        const hw = this.mw(l.ch, fontSpec) * S * 0.5;
+        bx0 = Math.min(bx0, l.x - hw);
+        bx1 = Math.max(bx1, l.x + hw);
+        by0 = Math.min(by0, l.y - S * 0.82);
+        by1 = Math.max(by1, l.y + S * 0.22);
+      }
+
+      const pad = S * 0.42;
+      const clampX = v => Math.max(W * 0.07, Math.min(W * 0.93, v));
+      const clampY = v => Math.max(H * 0.07, Math.min(H * 0.93, v));
+      const dAge = relMs - live[0].bRel;
+      const dProg = eo((dAge - 110) / 320);
+      if (dProg <= 0.04) return;
+      const R = S * 0.26 * dProg;
+      const col1 = C.red;
+      const col2 = C.blue;
+
+      // Helper: 4-point hand-sketched sparkle star
+      const drawStar = (cx, cy, r, col, sd) => {
+        const pts = [];
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4 - Math.PI / 2;
+          const rad = (i % 2 === 0 ? r : r * 0.30) * (1 + jit(sd + i * 11.7, 0.14));
+          pts.push([cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]);
+        }
+        strokeSketch(pts, col, lwBase * 0.82, 0.88, true);
+      };
+
+      // Helper: 3 radiating motion/emphasis ticks
+      const drawBurst = (cx, cy, r, baseAng, col, sd) => {
+        for (let k = -1; k <= 1; k++) {
+          const a = baseAng + k * 0.46 + jit(sd + k * 19.1, 0.09);
+          const r0 = r * 0.45, r1 = r * (k === 0 ? 1.25 : 0.98);
+          strokeSketch([
+            [cx + Math.cos(a) * r0, cy + Math.sin(a) * r0],
+            [cx + Math.cos(a) * r1 + jit(sd + k * 31.3, S * 0.015), cy + Math.sin(a) * r1 + jit(sd + k * 41.7, S * 0.015)]
+          ], col, lwBase * 0.86, 0.9);
+        }
+      };
+
+      // Helper: hand-drawn spiral curl
+      const drawSpiral = (cx, cy, r, col, sd) => {
+        const pts = [];
+        for (let i = 0; i <= 22; i++) {
+          const u = i / 22;
+          const ang = u * Math.PI * 3.6 + (lineIdx % 2 ? 0 : Math.PI);
+          const rad = r * (0.12 + 0.88 * u);
+          pts.push([
+            cx + Math.cos(ang) * rad + jit(sd + i * 7.3, S * 0.014),
+            cy + Math.sin(ang) * rad + jit(sd + i * 13.9, S * 0.014)
+          ]);
+        }
+        strokeSketch(pts, col, lwBase * 0.78, 0.84);
+      };
+
+      // Helper: little zigzag wave squiggle
+      const drawWave = (cx, cy, r, col, sd) => {
+        const pts = [];
+        for (let i = 0; i <= 14; i++) {
+          const u = i / 14;
+          pts.push([
+            cx + (u - 0.5) * r * 2.4 + jit(sd + i * 9.7, S * 0.012),
+            cy + Math.sin(u * Math.PI * 3) * r * 0.36 + jit(sd + i * 15.1, S * 0.016)
+          ]);
+        }
+        strokeSketch(pts, col, lwBase * 0.80, 0.85);
+      };
+
+      // Place 3–4 alternating corner doodles safely outside text bbox
+      const trX = clampX(bx1 + pad * 0.75), trY = clampY(by0 - pad * 0.45);
+      const tlX = clampX(bx0 - pad * 0.72), tlY = clampY(by0 - pad * 0.35);
+      const blX = clampX(bx0 - pad * 0.65), blY = clampY(by1 + pad * 0.55);
+      const brX = clampX(bx1 + pad * 0.68), brY = clampY(by1 + pad * 0.50);
+
+      if (lineIdx % 2 === 0) {
+        drawStar(trX, trY, R * 1.05, col1, lineIdx * 97 + 1);
+        drawBurst(tlX, tlY, R * 0.95, -Math.PI * 0.76, col2, lineIdx * 97 + 2);
+        drawSpiral(blX, blY, R * 0.78, col2, lineIdx * 97 + 3);
+        drawWave(brX, brY, R * 0.78, col1, lineIdx * 97 + 4);
+      } else {
+        drawBurst(trX, trY, R * 1.0, -Math.PI * 0.24, col1, lineIdx * 97 + 11);
+        drawStar(tlX, tlY, R * 0.92, col2, lineIdx * 97 + 12);
+        drawWave(blX, blY, R * 0.82, col1, lineIdx * 97 + 13);
+        drawSpiral(brX, brY, R * 0.76, col2, lineIdx * 97 + 14);
+      }
+    }
+
+    renderLyricsFrame(g, W, H, tSec, previewFrameIdx) {
       const pc = this.pal();
       g.setTransform(1, 0, 0, 1, 0, 0);
+      g.filter = 'none';
+      g.imageSmoothingEnabled = true;
       g.fillStyle = pc.bg;
       g.fillRect(0, 0, W, H);
 
-      const B = makeCanvasBackend(g);
       const plan = this.findActivePlan(tSec);
 
       // Before first line or during silent breather: show subtle blinking caret if enabled
       if (!plan) {
         if (this.lyrics.caret) {
+          const B0 = makeCanvasBackend(g);
           const S = Math.min(W, H) * 0.14;
           const on = Math.floor((tSec * 1000) / 530) % 2 === 0;
           if (on) {
             const h = 0.8 * S, w = Math.max(2, S * 0.03);
-            B.rect(W / 2 - w / 2, H / 2 - h / 2, w, h, pc.C.text);
+            B0.rect(W / 2 - w / 2, H / 2 - h / 2, w, h, pc.C.text);
           }
         }
         return null;
@@ -11821,13 +12408,39 @@
       // Crisp blank beat at the end of 'clear' transition
       if (exitStyle === 'clear' && relMs >= plan.durMs - 90) {
         if (this.lyrics.caret) {
+          const B0 = makeCanvasBackend(g);
           const S = plan.finalS;
           const w = Math.max(2, S * 0.03), h = 0.8 * S;
-          B.rect(W / 2 - w / 2, H / 2 - h / 2, w, h, pc.C.text);
+          B0.rect(W / 2 - w / 2, H / 2 - h / 2, w, h, pc.C.text);
         }
         return plan;
       }
 
+      const wigStyle = this.lyrics.wiggle || 'off';
+      const wigActive = wigStyle !== 'off';
+      const wigMeta = LYRICS_WIGGLE_STYLES.find(x => x.id === wigStyle) || LYRICS_WIGGLE_STYLES[0];
+      const wigFps = this.lyrics.wiggleFps || 9;
+      const wigAmp = this.lyrics.wiggleAmp || 1.0;
+      const frameIdx = wigActive
+        ? (previewFrameIdx != null ? ((previewFrameIdx % 3) + 3) % 3 : Math.floor(Math.max(0, tSec) * wigFps) % 3)
+        : 0;
+      const fontSpec = this.lyricsFontSpec();
+
+      // Render into transparent offscreen scratch canvas when WigglyPaint is active so
+      // SVG displacement / Flipnote pixelation never bleeds background edge fringes!
+      let targetCtx = g;
+      if (wigActive) {
+        if (!this._wigCv) this._wigCv = document.createElement('canvas');
+        if (this._wigCv.width !== W || this._wigCv.height !== H) {
+          this._wigCv.width = W;
+          this._wigCv.height = H;
+        }
+        targetCtx = this._wigCv.getContext('2d');
+        targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+        targetCtx.clearRect(0, 0, W, H);
+      }
+
+      const B = makeCanvasBackend(targetCtx);
       const flow = this.computeLiveFlowState(plan, relMs);
       const S = flow.S;
       const activeLetters = [];
@@ -11851,7 +12464,17 @@
         letters: activeLetters,
         S,
         C: pc.C,
-        boil: this.lyrics.boil,
+        boil: this.lyrics.boil || wigActive,
+        boilFrame: wigActive ? frameIdx : null,
+        fontSpec,
+        wiggle: wigActive ? {
+          style: wigStyle,
+          frameIdx,
+          amp: wigAmp,
+          accent: pc.C.red,
+          accent2: pc.C.blue,
+          bg: pc.bg
+        } : null,
         recoil: this.props.recoil,
         speed: 1,
         wither: witherDur,
@@ -11893,6 +12516,11 @@
 
       this.render(B, relMs, st);
 
+      // Hand-sketched boiling doodles & focal word underline
+      if (wigActive && this.lyrics.wiggleDoodles) {
+        this.drawWiggleDoodles(targetCtx, activeLetters, S, pc.C, frameIdx, wigAmp, wigStyle, relMs, W, H, plan.idx, fontSpec);
+      }
+
       // Optional poetic butterfly visiting during lines with enough duration
       if (this.lyrics.butterflies && plan.durMs >= 2200 && this.perch.length) {
         const flyProg = (relMs - 400) / Math.max(1800, plan.durMs - 600);
@@ -11911,12 +12539,43 @@
         }
       }
 
+      // Composite offscreen WigglyPaint pass onto destination canvas
+      if (wigActive) {
+        if (wigMeta.filter === 'pixel') {
+          const pxStep = Math.max(2, Math.round((Math.min(W, H) / 270) * (0.65 + 0.55 * wigAmp)));
+          const pw = Math.max(1, Math.round(W / pxStep));
+          const ph = Math.max(1, Math.round(H / pxStep));
+          if (!this._pxCv) this._pxCv = document.createElement('canvas');
+          if (this._pxCv.width !== pw || this._pxCv.height !== ph) {
+            this._pxCv.width = pw;
+            this._pxCv.height = ph;
+          }
+          const pg = this._pxCv.getContext('2d');
+          pg.clearRect(0, 0, pw, ph);
+          pg.imageSmoothingEnabled = true;
+          pg.drawImage(this._wigCv, 0, 0, pw, ph);
+          g.save();
+          g.imageSmoothingEnabled = false;
+          g.drawImage(this._pxCv, 0, 0, W, H);
+          g.restore();
+        } else if (wigMeta.filter) {
+          this.syncWiggleFilterScales(W, wigAmp);
+          g.save();
+          g.filter = `url(#tg-wf-${wigMeta.filter}-${frameIdx})`;
+          g.drawImage(this._wigCv, 0, 0);
+          g.filter = 'none';
+          g.restore();
+        } else {
+          g.drawImage(this._wigCv, 0, 0);
+        }
+      }
+
       return plan;
     }
 
-    renderLyricsCanvas(tSec) {
+    renderLyricsCanvas(tSec, previewFrameIdx) {
       const ctx = this.lcv.getContext('2d');
-      const plan = this.renderLyricsFrame(ctx, this.lcv.width, this.lcv.height, tSec);
+      const plan = this.renderLyricsFrame(ctx, this.lcv.width, this.lcv.height, tSec, previewFrameIdx);
       this.updateTransportDisplay(tSec, plan);
     }
 
@@ -12420,6 +13079,15 @@
             this.toggleLyricsPlay(false);
           }
           this.renderLyricsCanvas(this.lyrics.curTime);
+        } else if (this.lyrics.wiggle && this.lyrics.wiggle !== 'off') {
+          // Live 3-frame WigglyPaint boil preview even while paused (ticks only at wiggleFps)
+          const wFps = this.lyrics.wiggleFps || 9;
+          const wf = Math.floor(now / (1000 / wFps)) % 3;
+          if (this._lyricsDirty || wf !== this._lastWigPreviewFrame) {
+            this._lyricsDirty = false;
+            this._lastWigPreviewFrame = wf;
+            this.renderLyricsCanvas(this.lyrics.curTime, wf);
+          }
         } else if (this.lyrics.boil) {
           // Subtle live preview refresh when paused only when interacting (keeps idle CPU low!)
           if (this._lyricsDirty) {
@@ -12484,6 +13152,10 @@
         this.buildPoster();
       } else if (mode === 'lyrics') {
         this.syncLyricsCanvasSize();
+        if (this.lyrics.curTime === 0 && !this.lyrics.playing && this.lyrics.plans.length) {
+          const p0 = this.lyrics.plans[0];
+          this.lyrics.curTime = Math.min(p0.end - 0.55, p0.start + (p0.typeDur / 1000) + 0.45);
+        }
         this.renderLyricsCanvas(this.lyrics.curTime);
       }
     }
@@ -12884,6 +13556,70 @@
 
       // Set initial demo lyrics in textarea
       document.getElementById('lyrics-textarea').value = DEMO_LYRICS;
+
+      // Build Lyrics WigglyPaint brush picker
+      const wigGrid = document.getElementById('lyrics-wiggle-grid');
+      if (wigGrid) {
+        LYRICS_WIGGLE_STYLES.forEach(w => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'wiggle-btn' + (w.id === this.lyrics.wiggle ? ' active' : '');
+          b.dataset.wiggle = w.id;
+          b.setAttribute('aria-pressed', String(w.id === this.lyrics.wiggle));
+          b.innerHTML = `<span>${w.label}</span><span class="w-sub">${w.sub}</span>`;
+          b.addEventListener('click', () => {
+            this.lyrics.wiggle = w.id;
+            if (!this.lyrics.playing && !this.findActivePlan(this.lyrics.curTime) && this.lyrics.plans.length) {
+              const p0 = this.lyrics.plans[0];
+              this.lyrics.curTime = Math.min(p0.end - 0.55, p0.start + (p0.typeDur / 1000) + 0.45);
+            }
+            this._lastWigPreviewFrame = -1;
+            this._lyricsDirty = true;
+            this.syncLyricsUI();
+            this.renderLyricsCanvas(this.lyrics.curTime);
+          });
+          wigGrid.appendChild(b);
+        });
+      }
+
+      // Build Lyrics Art Font Style picker
+      const fontGrid = document.getElementById('lyrics-font-grid');
+      if (fontGrid) {
+        LYRICS_FONTS.forEach(f => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'font-btn' + (f.id === this.lyrics.font ? ' active' : '');
+          b.dataset.font = f.id;
+          b.setAttribute('aria-pressed', String(f.id === this.lyrics.font));
+          const samp = document.createElement('span');
+          samp.className = 'font-sample';
+          samp.textContent = f.sample;
+          samp.style.fontFamily = f.family;
+          samp.style.fontWeight = String(f.weight);
+          const meta = document.createElement('span');
+          meta.className = 'font-meta';
+          meta.textContent = f.label;
+          b.title = `${f.label} — ${f.sub}`;
+          b.append(samp, meta);
+          b.addEventListener('click', () => {
+            this.lyrics.font = f.id;
+            if (!this.lyrics.playing && !this.findActivePlan(this.lyrics.curTime) && this.lyrics.plans.length) {
+              const p0 = this.lyrics.plans[0];
+              this.lyrics.curTime = Math.min(p0.end - 0.55, p0.start + (p0.typeDur / 1000) + 0.45);
+            }
+            this._lyricsDirty = true;
+            this.syncLyricsUI();
+            this.rebuildLyricPlans();
+            if (document.fonts && f.loadSpec) {
+              document.fonts.load(f.loadSpec).then(() => {
+                this.cache = {};
+                if (this.lyrics.font === f.id) this.rebuildLyricPlans();
+              }).catch(() => {});
+            }
+          });
+          fontGrid.appendChild(b);
+        });
+      }
     }
 
     refocus() {
@@ -13128,6 +13864,21 @@
         this.lyrics.fps = Number(val);
         this.syncLyricsUI();
       });
+      bindSeg('lyrics-wiggle-fps-seg', 'wfps', val => {
+        this.lyrics.wiggleFps = Number(val);
+        this._lastWigPreviewFrame = -1;
+        this._lyricsDirty = true;
+        this.renderLyricsCanvas(this.lyrics.curTime);
+      });
+      const wigAmpEl = document.getElementById('lyrics-wiggle-amp');
+      if (wigAmpEl) {
+        wigAmpEl.addEventListener('input', e => {
+          this.lyrics.wiggleAmp = Number(e.target.value);
+          document.getElementById('lyrics-wiggle-amp-val').textContent = `${this.lyrics.wiggleAmp.toFixed(1)}\u00d7`;
+          this._lyricsDirty = true;
+          this.renderLyricsCanvas(this.lyrics.curTime);
+        });
+      }
       bindSeg('export-scope-seg', 'scope', val => {
         this.lyrics.exportScope = val;
         if (val === 'custom') {
@@ -13176,7 +13927,9 @@
       const densEl = document.getElementById('lyrics-density');
       densEl.addEventListener('input', e => {
         this.lyrics.density = Number(e.target.value);
-        document.getElementById('lyrics-density-val').textContent = this.lyrics.density.toFixed(1);
+        document.getElementById('lyrics-density-val').textContent = this.lyrics.density === 0
+          ? '0.0 \u00b7 text only'
+          : this.lyrics.density.toFixed(1);
         this.rebuildLyricPlans();
       });
       document.getElementById('lyrics-regrow').addEventListener('click', () => {
@@ -13251,8 +14004,40 @@
       const range = this.getExportRangeSec();
       const fmt = ASPECT_FORMATS[this.lyrics.aspect] || ASPECT_FORMATS['9:16'];
 
+      const wigMeta = LYRICS_WIGGLE_STYLES.find(w => w.id === this.lyrics.wiggle) || LYRICS_WIGGLE_STYLES[0];
+      const fontMeta = this.lyricsFontSpec();
+      const extraTag = [
+        wigMeta.id !== 'off' ? `Wiggle: ${wigMeta.label}` : null,
+        fontMeta.id !== 'serif' ? fontMeta.label : null
+      ].filter(Boolean).join(' \u00b7 ');
       document.getElementById('lyrics-info').textContent =
-        `${fmt.label} (${fmt.w}\u00d7${fmt.h}) \u00b7 ${fmtTime(this.lyrics.totalTime)} \u00b7 ${this.lyrics.fps} fps \u00b7 ${L.length} ${L.length === 1 ? 'line' : 'lines'}`;
+        `${fmt.label} (${fmt.w}\u00d7${fmt.h}) \u00b7 ${fmtTime(this.lyrics.totalTime)} \u00b7 ${this.lyrics.fps} fps \u00b7 ${L.length} ${L.length === 1 ? 'line' : 'lines'}${extraTag ? ' \u00b7 ' + extraTag : ''}`;
+
+      // Sync WigglyPaint controls & Art Font picker
+      const wigCtrl = document.getElementById('lyrics-wiggle-controls');
+      if (wigCtrl) wigCtrl.hidden = this.lyrics.wiggle === 'off';
+      document.querySelectorAll('#lyrics-wiggle-grid .wiggle-btn').forEach(b => {
+        const on = b.dataset.wiggle === this.lyrics.wiggle;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      document.querySelectorAll('#lyrics-font-grid .font-btn').forEach(b => {
+        const on = b.dataset.font === this.lyrics.font;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      const fontBadge = document.getElementById('lyrics-font-badge');
+      if (fontBadge) fontBadge.textContent = fontMeta.label;
+      const wigAmpVal = document.getElementById('lyrics-wiggle-amp-val');
+      if (wigAmpVal) wigAmpVal.textContent = `${this.lyrics.wiggleAmp.toFixed(1)}\u00d7`;
+      const wigAmpInp = document.getElementById('lyrics-wiggle-amp');
+      if (wigAmpInp && document.activeElement !== wigAmpInp) wigAmpInp.value = String(this.lyrics.wiggleAmp);
+      const densVal = document.getElementById('lyrics-density-val');
+      if (densVal) {
+        densVal.textContent = this.lyrics.density === 0
+          ? '0.0 \u00b7 text only'
+          : this.lyrics.density.toFixed(1);
+      }
 
       document.getElementById('lyrics-parse-badge').textContent = this.lyrics.hasManualTimes
         ? `LRC timed \u00b7 ${L.length} lines`

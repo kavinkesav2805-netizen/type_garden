@@ -49,13 +49,15 @@ Every non-Flora theme ships with **10 mathematically WCAG-audited palettes** (en
 
 ### 3. Lyrics Video Studio
 - Supports plain text or timestamped `.lrc` lyrics (`[MM:SS.XX]`), optional audio upload (`.mp3` / `.wav`) with muxed audio export, live tap-to-sync line timing, and 4 aspect ratios (`9:16 Reels`, `1:1 Square`, `16:9 Wide`, `4:5 Feed`).
+- **Wiggly Sketch Effect (WigglyPaint-style 3-frame line boil)**: Choose from **6 animated hand-drawn brushes** (*Marker*, *Pencil*, *Chalk*, *Pixel / Flipnote DS*, *Squiggle*, *Glow Pen*) with live paused & playback preview, deterministic video/frame export parity, configurable **Squiggle intensity** (`0.4×–2.0×`), **Boil speed** (`6 / 9 / 14 fps`), toggleable **Sketch doodles & underlines** (animated hand-sketched underlines, sparkle stars, spirals, and burst ticks), and `0.0` density pure-sketchbook mode (or layered with any of the 12 themes).
+- **8 Curated Art Font Styles**: Visual typeface picker with *Editorial* (`Playfair Display`), *Hand Marker* (`Caveat`), *Notebook* (`Patrick Hand`), *Street Brush* (`Permanent Marker`), *Chalk Sketch* (`Fredericka the Great`), *Arcade Pixel* (`Silkscreen`), *Blackletter* (`UnifrakturMaguntia`), and *Typewriter* (`Special Elite`).
 - Configurable typing cadence, cascade/wither/clear transitions, ambient motion, hand-drawn boil jitter, and theme visitor toggle.
 
 ---
 
 ## Architecture
 
-Everything runs client-side with zero build step and zero runtime dependencies beyond Google Fonts (`Playfair Display` & `DM Mono`, with graceful system fallbacks).
+Everything runs client-side with zero build step and zero runtime dependencies beyond Google Fonts (`Playfair Display`, `DM Mono`, plus Lyrics Studio art fonts `Caveat`, `Patrick Hand`, `Permanent Marker`, `Fredericka the Great`, `Silkscreen`, `UnifrakturMaguntia`, and `Special Elite`, all with graceful system fallbacks).
 
 ```mermaid
 flowchart LR
