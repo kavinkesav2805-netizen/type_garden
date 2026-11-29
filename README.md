@@ -45,13 +45,14 @@ Every non-Flora theme ships with **10 mathematically WCAG-audited palettes** (en
 
 ### 2. Poster Studio (`1080×1080`)
 - Deterministic seeded compositions with 7 animated loop presets (*Breathe*, *Grow & wither*, *Typed*, *Gust*, *Reach*, *Scatter*, *Visitor*) with theme-tailored copy.
-- Export static PNG, vector SVG, looping WebM/MP4 video, or ZIP PNG frame sequence.
+- Export static PNG, vector SVG, offline-encoded constant-framerate H.264 **MP4** loops (WebCodecs + vendored `mp4-muxer`), or ZIP PNG frame sequences.
 
 ### 3. Lyrics Video Studio
-- Supports plain text or timestamped `.lrc` lyrics (`[MM:SS.XX]`), optional audio upload (`.mp3` / `.wav`) with muxed audio export, live tap-to-sync line timing, and 4 aspect ratios (`9:16 Reels`, `1:1 Square`, `16:9 Wide`, `4:5 Feed`).
+- Supports plain text or timestamped `.lrc` lyrics (`[MM:SS.XX]`), optional audio upload (`.mp3` / `.wav`) with sample-accurate offline **AAC** audio muxing, live tap-to-sync line timing, and 4 aspect ratios (`9:16 Reels`, `1:1 Square`, `16:9 Wide`, `4:5 Feed`).
+- **True Offline MP4 Export (WebCodecs H.264 + AAC)**: Renders every frame deterministically offline into a `fastStart` constant-framerate `.mp4` (zero dropped frames, zero real-time screen-recording stutter, faster than real time).
 - **Wiggly Sketch Effect (WigglyPaint-style 3-frame line boil)**: Choose from **6 animated hand-drawn brushes** (*Marker*, *Pencil*, *Chalk*, *Pixel / Flipnote DS*, *Squiggle*, *Glow Pen*) with live paused & playback preview, deterministic video/frame export parity, configurable **Squiggle intensity** (`0.4×–2.0×`), **Boil speed** (`6 / 9 / 14 fps`), toggleable **Sketch doodles & underlines** (animated hand-sketched underlines, sparkle stars, spirals, and burst ticks), and `0.0` density pure-sketchbook mode (or layered with any of the 12 themes).
 - **8 Curated Art Font Styles**: Visual typeface picker with *Editorial* (`Playfair Display`), *Hand Marker* (`Caveat`), *Notebook* (`Patrick Hand`), *Street Brush* (`Permanent Marker`), *Chalk Sketch* (`Fredericka the Great`), *Arcade Pixel* (`Silkscreen`), *Blackletter* (`UnifrakturMaguntia`), and *Typewriter* (`Special Elite`).
-- Configurable typing cadence, cascade/wither/clear transitions, ambient motion, hand-drawn boil jitter, and theme visitor toggle.
+- Configurable rigid-line zero-overlap **Live flow** or **Centered** typing layouts, cascade/wither/clear transitions, ambient motion, hand-drawn boil jitter, and theme visitor toggle.
 
 ---
 

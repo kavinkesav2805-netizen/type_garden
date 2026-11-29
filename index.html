@@ -1977,6 +1977,7 @@
   </section>
 </div>
 
+<script src="vendor/mp4-muxer.min.js"></script>
 <script>
 (() => {
   'use strict';
@@ -2896,20 +2897,24 @@
         } else if (wig.style === 'neon') {
           g.translate(x + j1 * fontSz * 0.013 * a, y + j2 * fontSz * 0.013 * a);
           g.rotate(j3 * 0.024 * a);
-          // Luminous outer bloom
-          g.shadowColor = accent;
-          g.shadowBlur = fontSz * 0.28 * Math.min(1.5, a);
-          g.globalAlpha = 0.85;
+          // Fast layered luminous bloom (replaces expensive huge GPU Gaussian shadowBlur)
+          g.globalAlpha = 0.20;
           g.strokeStyle = accent;
-          g.lineWidth = Math.max(2.6, fontSz * 0.062);
+          g.lineWidth = Math.max(6, fontSz * 0.16 * Math.min(1.4, a));
           g.strokeText(ch, 0, 0);
-          // Mid chromatic ring
-          g.shadowColor = accent2;
-          g.shadowBlur = fontSz * 0.12 * Math.min(1.5, a);
-          g.globalAlpha = 0.92;
+
+          g.globalAlpha = 0.42;
+          g.lineWidth = Math.max(4, fontSz * 0.095 * Math.min(1.4, a));
+          g.strokeText(ch, 0, 0);
+
+          // Mid chromatic ring with modest fast glow
+          g.shadowColor = accent;
+          g.shadowBlur = Math.min(12, fontSz * 0.09 * Math.min(1.4, a));
+          g.globalAlpha = 0.90;
           g.strokeStyle = accent2;
-          g.lineWidth = Math.max(1.6, fontSz * 0.028);
+          g.lineWidth = Math.max(1.8, fontSz * 0.036);
           g.strokeText(ch, j1 * fontSz * 0.010 * a, -j2 * fontSz * 0.010 * a);
+
           // Crisp luminous core
           g.shadowBlur = 0;
           g.globalAlpha = 1;
@@ -3052,6 +3057,109 @@
           'video/webm'
         ];
     return candidates.find(m => MediaRecorder.isTypeSupported(m)) || null;
+  }
+
+  function canWebCodecsMP4() {
+    return typeof VideoEncoder !== 'undefined'
+      && typeof VideoFrame !== 'undefined'
+      && typeof Mp4Muxer !== 'undefined';
+  }
+
+  async function pickWebCodecsVideoConfig(width, height, fps, bitrate) {
+    const candidates = [
+      'avc1.64002a', // High Profile L4.2 (1080p60)
+      'avc1.4d002a', // Main Profile L4.2 (1080p60, universal compat)
+      'avc1.640028', // High Profile L4.0 (1080p30)
+      'avc1.4d0028', // Main Profile L4.0
+      'avc1.42002a', // Baseline L4.2
+      'avc1.420028'  // Baseline L4.0
+    ];
+    for (const codec of candidates) {
+      for (const hw of ['prefer-hardware', 'no-preference']) {
+        const cfg = {
+          codec,
+          width,
+          height,
+          bitrate,
+          framerate: fps,
+          hardwareAcceleration: hw,
+          avc: { format: 'avc' }
+        };
+        try {
+          const sup = await VideoEncoder.isConfigSupported(cfg);
+          if (sup && sup.supported) return sup.config || cfg;
+        } catch (_) {}
+      }
+    }
+    return null;
+  }
+
+  async function prepareOfflineAudioSlice(audioArrayBuf, startSec, durSec) {
+    if (!audioArrayBuf || typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const decCtx = new AudioCtx();
+    let decoded;
+    try {
+      decoded = await decCtx.decodeAudioData(audioArrayBuf.slice(0));
+    } finally {
+      try { await decCtx.close(); } catch (_) {}
+    }
+
+    const targetSR = 48000;
+    const targetCh = Math.min(2, Math.max(1, decoded.numberOfChannels));
+    const totalSamples = Math.max(1, Math.round(durSec * targetSR));
+    const offCtx = new OfflineAudioContext(targetCh, totalSamples, targetSR);
+    const src = offCtx.createBufferSource();
+    src.buffer = decoded;
+    src.connect(offCtx.destination);
+    if (startSec < decoded.duration) {
+      src.start(0, Math.max(0, startSec), Math.min(durSec, decoded.duration - startSec));
+    }
+    const rendered = await offCtx.startRendering();
+
+    const aCfg = {
+      codec: 'mp4a.40.2',
+      sampleRate: targetSR,
+      numberOfChannels: targetCh,
+      bitrate: 192_000
+    };
+    const sup = await AudioEncoder.isConfigSupported(aCfg).catch(() => null);
+    if (!sup || !sup.supported) return null;
+    return { rendered, sampleRate: targetSR, numberOfChannels: targetCh, config: sup.config || aCfg };
+  }
+
+  async function encodeAudioSliceToMuxer(muxer, audioPrep) {
+    if (!audioPrep) return;
+    let encErr = null;
+    const aEnc = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: e => { encErr = e; }
+    });
+    aEnc.configure(audioPrep.config);
+    const { rendered, sampleRate, numberOfChannels } = audioPrep;
+    const chunkSize = 4096;
+    for (let off = 0; off < rendered.length; off += chunkSize) {
+      if (encErr) throw encErr;
+      const frames = Math.min(chunkSize, rendered.length - off);
+      const planar = new Float32Array(frames * numberOfChannels);
+      for (let ch = 0; ch < numberOfChannels; ch++) {
+        planar.set(rendered.getChannelData(ch).subarray(off, off + frames), ch * frames);
+      }
+      const ad = new AudioData({
+        format: 'f32-planar',
+        sampleRate,
+        numberOfChannels,
+        numberOfFrames: frames,
+        timestamp: Math.round((off / sampleRate) * 1_000_000),
+        data: planar
+      });
+      aEnc.encode(ad);
+      ad.close();
+      while (aEnc.encodeQueueSize > 16) await new Promise(r => setTimeout(r, 2));
+    }
+    await aEnc.flush();
+    aEnc.close();
+    if (encErr) throw encErr;
   }
 
   function fmtTime(sec, hundredths = false) {
@@ -11728,28 +11836,86 @@
       const stEl = document.getElementById('poster-status');
       const vBtn = document.getElementById('poster-export-video');
       const fBtn = document.getElementById('poster-export-frames');
-      if (!this.vmimeNoAudio || this.poster.busy) {
+      if (this.poster.busy) return;
+      const useWebCodecs = canWebCodecsMP4();
+      if (!useWebCodecs && !this.vmimeNoAudio) {
         stEl.textContent = 'Video export isn\u2019t supported in this browser \u2014 use PNG frames.';
         return;
       }
-      const P = this.P, c = document.createElement('canvas'); c.width = c.height = 1080;
-      const g = c.getContext('2d'), stream = c.captureStream(30);
+      const P = this.P, fps = 30, N = Math.round(P.T / 1000 * fps);
+      const c = document.createElement('canvas'); c.width = c.height = 1080;
+      const g = c.getContext('2d');
+
+      this.poster.busy = true; vBtn.disabled = fBtn.disabled = true;
+
+      if (useWebCodecs) {
+        try {
+          const vCfg = await pickWebCodecsVideoConfig(1080, 1080, fps, 14_000_000);
+          if (vCfg) {
+            stEl.textContent = `Encoding MP4 (0/${N})\u2026`;
+            const target = new Mp4Muxer.ArrayBufferTarget();
+            const muxer = new Mp4Muxer.Muxer({
+              target,
+              video: { codec: 'avc', width: 1080, height: 1080 },
+              fastStart: 'in-memory',
+              firstTimestampBehavior: 'offset'
+            });
+            let encErr = null;
+            const vEnc = new VideoEncoder({
+              output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+              error: e => { encErr = e; }
+            });
+            vEnc.configure(vCfg);
+            const frameDurUs = Math.round(1_000_000 / fps);
+            for (let i = 0; i < N; i++) {
+              if (encErr) throw encErr;
+              this.posterDraw(g, (i * 1000) / fps);
+              const vf = new VideoFrame(c, {
+                timestamp: Math.round((i * 1_000_000) / fps),
+                duration: frameDurUs
+              });
+              vEnc.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+              vf.close();
+              while (vEnc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
+              if (i % 6 === 0) {
+                stEl.textContent = `Encoding MP4 \u00b7 ${Math.round((i / N) * 100)}% (${i}/${N})`;
+                await new Promise(r => setTimeout(r, 0));
+              }
+            }
+            await vEnc.flush();
+            vEnc.close();
+            if (encErr) throw encErr;
+            muxer.finalize();
+            const blob = new Blob([target.buffer], { type: 'video/mp4' });
+            downloadBlob(blob, `${this.posterSlug()}.mp4`);
+            this.poster.busy = false; vBtn.disabled = fBtn.disabled = false;
+            stEl.textContent = `Saved MP4 \u00b7 ${N} frames @ ${fps} fps (${(blob.size / 1048576).toFixed(1)} MB)`;
+            return;
+          }
+        } catch (err) {
+          if (!this.vmimeNoAudio) {
+            this.poster.busy = false; vBtn.disabled = fBtn.disabled = false;
+            stEl.textContent = `MP4 encode failed: ${err.message || err}`;
+            return;
+          }
+        }
+      }
+
+      // Legacy MediaRecorder fallback
+      const stream = c.captureStream(fps);
       const rec = new MediaRecorder(stream, { mimeType: this.vmimeNoAudio, videoBitsPerSecond: 14e6 });
       const chunks = [];
       rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       const done = new Promise(r => { rec.onstop = r; });
-
-      this.poster.busy = true; vBtn.disabled = fBtn.disabled = true;
       stEl.textContent = 'Recording\u2026';
       this.posterDraw(g, 0);
       rec.start(250);
-      const N = Math.round(P.T / 1000 * 30);
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const t0 = performance.now();
       for (let i = 0; i < N; i++) {
-        this.posterDraw(g, i * 1000 / 30);
+        this.posterDraw(g, i * 1000 / fps);
         if (i % 15 === 0) stEl.textContent = `Recording ${Math.round(i / N * 100)}%`;
-        const target = t0 + (i + 1) * 1000 / 30;
+        const target = t0 + (i + 1) * 1000 / fps;
         await wait(Math.max(0, target - performance.now()));
       }
       if (rec.state !== 'inactive') rec.stop();
@@ -12028,31 +12194,40 @@
         const res = this.layoutCore(L, W, H, false, layoutOpts);
         const fitted = this.fitGardenBounds(L, res.S, W, H, isTall ? 0.42 : 0.43);
 
-        // Store final positions separately so Live Flow can animate smoothly toward them
-        const finalPos = L.map(l => ({ tx: l.tx, ty: l.ty, tw: l.tw }));
+        // Store final positions & rigid per-line geometry (guarantees zero letter/word overlap in Live Flow!)
+        const finalPos = L.map(l => ({ tx: l.tx, ty: l.ty, tw: l.tw, line: l.line || 0 }));
+        const lineGroups = [];
+        L.forEach((l, i) => {
+          const k = l.line || 0;
+          if (!lineGroups[k]) lineGroups[k] = { line: k, y: l.ty, indices: [], finalLeft: 0 };
+          lineGroups[k].indices.push(i);
+        });
+        const compactGroups = lineGroups.filter(Boolean);
+        compactGroups.forEach((grp, newIdx) => {
+          grp.line = newIdx;
+          const first = L[grp.indices[0]];
+          grp.finalLeft = first.tx - first.tw / 2;
+          let accW = 0;
+          grp.indices.forEach(i => {
+            L[i].lineIdx = newIdx;
+            L[i].relX = accW + L[i].tw / 2;
+            accW += L[i].tw;
+          });
+        });
 
-        // Pre-compute prefix target layouts for deterministic Live Flow typing!
-        // For each character count k = 1..L.length, record target S and (tx, ty, tw)
-        const prefixLayouts = [];
-        let prevWrapped = false;
-        for (let count = 1; count <= L.length; count++) {
-          const sub = L.slice(0, count);
-          const subRes = this.layoutCore(sub, W, H, prevWrapped, layoutOpts);
-          prevWrapped = subRes.wrapped;
-          // Gently cap prefix S so it never exceeds a tasteful ceiling above final S
-          const cappedS = Math.min(subRes.S, Math.max(fitted.S * 1.48, Math.min(W, H) * 0.16));
-          const ratio = cappedS / (subRes.S || 1);
-          const pts = sub.map(l => ({
-            tx: W / 2 + (l.tx - W / 2) * ratio,
-            ty: H / 2 + (l.ty - H / 2) * ratio,
-            tw: l.tw * ratio
-          }));
-          prefixLayouts.push({ S: cappedS, pts });
+        // Compute static line bounding box (centered around H/2 so single-line Live Flow start is also covered)
+        let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+        for (const l of L) {
+          if (l.ch === ' ') continue;
+          bx0 = Math.min(bx0, l.tx - l.tw / 2);
+          bx1 = Math.max(bx1, l.tx + l.tw / 2);
+          by0 = Math.min(by0, l.ty - fitted.S * 0.85);
+          by1 = Math.max(by1, l.ty + fitted.S * 0.25);
         }
-        // Make final prefix seamlessly land on the fitted garden-safe layout
-        if (prefixLayouts.length) {
-          prefixLayouts[prefixLayouts.length - 1] = { S: fitted.S, pts: finalPos };
-        }
+        const halfSpanY = Math.max(fitted.S * 1.1, Math.abs(H / 2 - by0), Math.abs(by1 - H / 2));
+        const lineBBox = bx1 > bx0
+          ? { x0: bx0, y0: H / 2 - halfSpanY, x1: bx1, y1: H / 2 + halfSpanY }
+          : { x0: 0, y0: 0, x1: W, y1: H };
 
         // Restore final positions onto L
         L.forEach((l, i) => {
@@ -12072,7 +12247,8 @@
           letters: L,
           finalS: fitted.S,
           finalPos,
-          prefixLayouts,
+          lineGroups: compactGroups,
+          lineBBox,
           W, H
         });
       });
@@ -12087,92 +12263,118 @@
 
     syncLyricsCanvasSize() {
       const fmt = ASPECT_FORMATS[this.lyrics.aspect] || ASPECT_FORMATS['9:16'];
-      if (this.lcv.width !== fmt.w || this.lcv.height !== fmt.h) {
-        this.lcv.width = fmt.w;
-        this.lcv.height = fmt.h;
+      // Live preview uses crisp ~580K-px resolution (4x faster than 1080x1920 while sharper than display CSS box);
+      // Offline MP4 & PNG exports always render at full native (fmt.w x fmt.h)!
+      const scale = Math.min(1, Math.sqrt(580000 / (fmt.w * fmt.h)));
+      const pw = Math.max(2, Math.round((fmt.w * scale) / 2) * 2);
+      const ph = Math.max(2, Math.round((fmt.h * scale) / 2) * 2);
+      if (this.lcv.width !== pw || this.lcv.height !== ph) {
+        this.lcv.width = pw;
+        this.lcv.height = ph;
       }
       this.lcv.style.aspectRatio = `${fmt.w} / ${fmt.h}`;
     }
 
-    // Deterministic Live-Flow layout physics evaluator at relative millisecond `relMs`
+    // Deterministic Zero-Overlap Live-Flow layout evaluator (exact O(N) analytical smoothing)
     computeLiveFlowState(plan, relMs) {
       const L = plan.letters;
       const total = L.length;
-      if (!total) return { S: plan.finalS, activeCount: 0, cx: plan.W / 2, cy: plan.H / 2 };
+      const S = plan.finalS;
+      if (!total) return { S, activeCount: 0, cx: plan.W / 2, cy: plan.H / 2 };
 
-      // Count how many letters have been born by relMs (and not vanished yet in cascade)
+      // Count how many letters have been born by relMs
       let bornCount = 0;
       for (let i = 0; i < total; i++) {
         if (relMs >= L[i].bRel) bornCount = i + 1;
         else break;
       }
       if (bornCount === 0) {
-        return { S: plan.prefixLayouts[0].S, activeCount: 0, cx: plan.W / 2, cy: plan.H / 2 };
+        return { S, activeCount: 0, cx: plan.W / 2, cy: plan.H / 2 };
       }
 
-      if (this.lyrics.layoutStyle === 'centered') {
-        L.forEach((l, i) => {
-          l.x = plan.finalPos[i].tx;
-          l.y = plan.finalPos[i].ty;
-        });
-        const last = L[bornCount - 1];
+      if (this.lyrics.layoutStyle === 'centered' || !plan.lineGroups || !plan.lineGroups.length) {
+        for (let i = 0; i < bornCount; i++) {
+          const age = Math.max(0, relMs - L[i].bRel);
+          const rise = (1 - eo(age / 130)) * S * 0.08;
+          L[i].x = plan.finalPos[i].tx;
+          L[i].y = plan.finalPos[i].ty + rise;
+        }
         const fp = plan.finalPos[bornCount - 1];
         return {
-          S: plan.finalS,
+          S,
           activeCount: bornCount,
-          cx: fp.tx + fp.tw / 2 + 0.07 * plan.finalS,
-          cy: fp.ty - 0.33 * plan.finalS
+          cx: fp.tx + fp.tw / 2 + 0.07 * S,
+          cy: fp.ty - 0.33 * S
         };
       }
 
-      // Deterministic fixed-timestep exponential smoothing (matches live Type Garden's exp(-dt/80)!)
-      const stepMs = 16.6667;
-      const k = 1 - Math.exp(-stepMs / 80);
-      const tEnd = Math.min(relMs, plan.typeDur + 700);
-      const steps = Math.max(1, Math.ceil(tEnd / stepMs));
+      // Rigid-line smooth centering: every character on a line moves with a single shared
+      // horizontal offset curLeft[k], and every line moves with a single shared vertical
+      // offset curShiftY — making letter/word/line collisions mathematically impossible!
+      const groups = plan.lineGroups;
+      const nG = groups.length;
+      const curLeft = new Float64Array(nG);
+      const hasBorn = new Uint8Array(nG);
+      const typedSpan = new Float64Array(nG);
+      let maxLine = -1;
+      let curShiftY = 0;
+      let hasShiftY = false;
+      const midFinalY = (groups[0].y + groups[nG - 1].y) / 2;
 
-      let curS = plan.prefixLayouts[0].S;
-      const xs = new Float64Array(total);
-      const ys = new Float64Array(total);
-      const spawned = new Uint8Array(total);
-      let cx = plan.W / 2, cy = plan.H / 2;
-      let curCount = 0;
-
-      for (let s = 0; s <= steps; s++) {
-        const tm = Math.min(tEnd, s * stepMs);
-        while (curCount < bornCount && tm >= L[curCount].bRel) curCount++;
-        if (curCount === 0) continue;
-
-        const target = plan.prefixLayouts[curCount - 1];
-        if (!spawned[0]) curS = target.S;
-        curS += (target.S - curS) * k;
-
-        for (let i = 0; i < curCount; i++) {
-          const tp = target.pts[i];
-          if (!spawned[i]) {
-            xs[i] = tp.tx;
-            ys[i] = tp.ty;
-            spawned[i] = 1;
-          } else {
-            xs[i] += (tp.tx - xs[i]) * k;
-            ys[i] += (tp.ty - ys[i]) * k;
+      for (let ev = 0; ev < bornCount; ev++) {
+        const ch = L[ev];
+        const k = ch.lineIdx || 0;
+        if (ch.ch !== ' ') {
+          const rEdge = ch.relX + ch.tw / 2;
+          if (rEdge > typedSpan[k]) typedSpan[k] = rEdge;
+        } else if (typedSpan[k] === 0) {
+          typedSpan[k] = ch.relX + ch.tw / 2;
+        }
+        const tgtLeftK = plan.W / 2 - typedSpan[k] / 2;
+        if (!hasBorn[k]) {
+          hasBorn[k] = 1;
+          curLeft[k] = tgtLeftK;
+        }
+        if (k > maxLine) {
+          maxLine = k;
+          const tgtY0 = midFinalY - (groups[0].y + groups[maxLine].y) / 2;
+          if (!hasShiftY) {
+            curShiftY = tgtY0;
+            hasShiftY = true;
           }
         }
-        const lastPt = target.pts[curCount - 1];
-        const ctxTarget = lastPt.tx + lastPt.tw / 2 + 0.07 * target.S;
-        const ctyTarget = lastPt.ty - 0.33 * target.S;
-        if (s === 0) { cx = ctxTarget; cy = ctyTarget; }
-        else { cx += (ctxTarget - cx) * k; cy += (ctyTarget - cy) * k; }
+
+        const tNext = (ev + 1 < bornCount) ? L[ev + 1].bRel : relMs;
+        const dt = Math.max(0, tNext - ch.bRel);
+        if (dt > 0) {
+          const decayX = Math.exp(-dt / 68);
+          const decayY = Math.exp(-dt / 90);
+          for (let g = 0; g <= maxLine; g++) {
+            if (!hasBorn[g]) continue;
+            const tgtL = plan.W / 2 - typedSpan[g] / 2;
+            curLeft[g] = tgtL + (curLeft[g] - tgtL) * decayX;
+          }
+          const tgtY = midFinalY - (groups[0].y + groups[maxLine].y) / 2;
+          curShiftY = tgtY + (curShiftY - tgtY) * decayY;
+        }
       }
 
       for (let i = 0; i < bornCount; i++) {
-        L[i].x = xs[i];
-        L[i].y = ys[i];
+        const l = L[i];
+        const k = l.lineIdx || 0;
+        const age = Math.max(0, relMs - l.bRel);
+        const rise = (1 - eo(age / 135)) * S * 0.10;
+        l.x = curLeft[k] + l.relX;
+        l.y = l.ty + curShiftY + rise;
       }
-      const lastTarget = plan.prefixLayouts[bornCount - 1].pts[bornCount - 1];
-      const caretX = xs[bornCount - 1] + lastTarget.tw / 2 + 0.085 * curS;
-      const caretY = ys[bornCount - 1] - 0.33 * curS;
-      return { S: curS, activeCount: bornCount, cx: caretX, cy: caretY };
+
+      const last = L[bornCount - 1];
+      return {
+        S,
+        activeCount: bornCount,
+        cx: last.x + last.tw / 2 + 0.08 * S,
+        cy: last.y - 0.33 * S
+      };
     }
 
     findActivePlan(tSec) {
@@ -12380,11 +12582,16 @@
 
     renderLyricsFrame(g, W, H, tSec, previewFrameIdx) {
       const pc = this.pal();
+      const cw = g.canvas ? g.canvas.width : W;
+      const ch = g.canvas ? g.canvas.height : H;
+      const sx = cw / W, sy = ch / H;
+
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.filter = 'none';
       g.imageSmoothingEnabled = true;
       g.fillStyle = pc.bg;
-      g.fillRect(0, 0, W, H);
+      g.fillRect(0, 0, cw, ch);
+      g.setTransform(sx, 0, 0, sy, 0, 0);
 
       const plan = this.findActivePlan(tSec);
 
@@ -12426,23 +12633,36 @@
         : 0;
       const fontSpec = this.lyricsFontSpec();
 
-      // Render into transparent offscreen scratch canvas when WigglyPaint is active so
-      // SVG displacement / Flipnote pixelation never bleeds background edge fringes!
+      const flow = this.computeLiveFlowState(plan, relMs);
+      const S = flow.S;
+
+      // Tight dirty-rect cropping for SVG displacement filters (skips 50-75% blank background pixels!)
       let targetCtx = g;
+      let bx = 0, by = 0, bw = cw, bh = ch;
       if (wigActive) {
+        if (wigMeta.filter !== 'pixel' && !this.lyrics.butterflies && plan.lineBBox) {
+          const pad = Math.max(S * (this.lyrics.density > 0 ? 1.85 : 1.15), Math.min(W, H) * 0.12);
+          const bb = plan.lineBBox;
+          const x0 = Math.max(0, Math.floor((bb.x0 - pad) * sx));
+          const y0 = Math.max(0, Math.floor((bb.y0 - pad) * sy));
+          const x1 = Math.min(cw, Math.ceil((bb.x1 + pad) * sx));
+          const y1 = Math.min(ch, Math.ceil((bb.y1 + pad) * sy));
+          if (x1 - x0 >= 32 && y1 - y0 >= 32) {
+            bx = x0; by = y0; bw = x1 - x0; bh = y1 - y0;
+          }
+        }
         if (!this._wigCv) this._wigCv = document.createElement('canvas');
-        if (this._wigCv.width !== W || this._wigCv.height !== H) {
-          this._wigCv.width = W;
-          this._wigCv.height = H;
+        if (this._wigCv.width !== bw || this._wigCv.height !== bh) {
+          this._wigCv.width = bw;
+          this._wigCv.height = bh;
         }
         targetCtx = this._wigCv.getContext('2d');
         targetCtx.setTransform(1, 0, 0, 1, 0, 0);
-        targetCtx.clearRect(0, 0, W, H);
+        targetCtx.clearRect(0, 0, bw, bh);
+        targetCtx.setTransform(sx, 0, 0, sy, -bx, -by);
       }
 
       const B = makeCanvasBackend(targetCtx);
-      const flow = this.computeLiveFlowState(plan, relMs);
-      const S = flow.S;
       const activeLetters = [];
       const witherDur = exitStyle === 'cascade' ? 240 : 320;
 
@@ -12539,8 +12759,9 @@
         }
       }
 
-      // Composite offscreen WigglyPaint pass onto destination canvas
+      // Composite offscreen WigglyPaint pass onto destination canvas in device pixels
       if (wigActive) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
         if (wigMeta.filter === 'pixel') {
           const pxStep = Math.max(2, Math.round((Math.min(W, H) / 270) * (0.65 + 0.55 * wigAmp)));
           const pw = Math.max(1, Math.round(W / pxStep));
@@ -12556,17 +12777,17 @@
           pg.drawImage(this._wigCv, 0, 0, pw, ph);
           g.save();
           g.imageSmoothingEnabled = false;
-          g.drawImage(this._pxCv, 0, 0, W, H);
+          g.drawImage(this._pxCv, 0, 0, cw, ch);
           g.restore();
         } else if (wigMeta.filter) {
-          this.syncWiggleFilterScales(W, wigAmp);
+          this.syncWiggleFilterScales(cw, wigAmp);
           g.save();
           g.filter = `url(#tg-wf-${wigMeta.filter}-${frameIdx})`;
-          g.drawImage(this._wigCv, 0, 0);
+          g.drawImage(this._wigCv, bx, by);
           g.filter = 'none';
           g.restore();
         } else {
-          g.drawImage(this._wigCv, 0, 0);
+          g.drawImage(this._wigCv, bx, by);
         }
       }
 
@@ -12574,8 +12795,9 @@
     }
 
     renderLyricsCanvas(tSec, previewFrameIdx) {
+      const fmt = ASPECT_FORMATS[this.lyrics.aspect] || ASPECT_FORMATS['9:16'];
       const ctx = this.lcv.getContext('2d');
-      const plan = this.renderLyricsFrame(ctx, this.lcv.width, this.lcv.height, tSec, previewFrameIdx);
+      const plan = this.renderLyricsFrame(ctx, fmt.w, fmt.h, tSec, previewFrameIdx);
       this.updateTransportDisplay(tSec, plan);
     }
 
@@ -12871,8 +13093,9 @@
     async exportLyricsVideo() {
       if (this.lyrics.busy) return;
       const useAudio = !!(this.lyrics.audioArrayBuf && this.lyrics.includeAudio);
+      const useWebCodecs = canWebCodecsMP4();
       const mime = useAudio ? this.vmimeWithAudio : this.vmimeNoAudio;
-      if (!mime) {
+      if (!useWebCodecs && !mime) {
         document.getElementById('lyrics-status').textContent = 'Video export is not supported in this browser \u2014 use PNG frames (.zip).';
         return;
       }
@@ -12891,11 +13114,129 @@
       expCanvas.height = H;
       const eg = expCanvas.getContext('2d');
       const previewCtx = this.lcv.getContext('2d');
+      const blitPreview = () => {
+        previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+        previewCtx.drawImage(expCanvas, 0, 0, this.lcv.width, this.lcv.height);
+      };
 
-      this.setLyricsExportBusy(true, 'Preparing export\u2026', 0);
+      this.setLyricsExportBusy(true, 'Preparing offline MP4 encoder\u2026', 0);
 
+      // 1. Primary path: True offline frame-by-frame WebCodecs H.264 (+ AAC) MP4!
+      //    Exact constant-framerate timestamps, zero dropped frames, zero real-time recording stutter.
+      if (useWebCodecs) {
+        let vEnc = null;
+        try {
+          const bitrate = fps >= 60 ? 18_000_000 : 14_000_000;
+          const vCfg = await pickWebCodecsVideoConfig(W, H, fps, bitrate);
+          if (vCfg) {
+            let audioPrep = null;
+            if (useAudio) {
+              this.setLyricsExportBusy(true, 'Preparing audio track\u2026', 1);
+              audioPrep = await prepareOfflineAudioSlice(this.lyrics.audioArrayBuf, range.start, range.dur);
+            }
+
+            const target = new Mp4Muxer.ArrayBufferTarget();
+            const muxer = new Mp4Muxer.Muxer({
+              target,
+              video: { codec: 'avc', width: W, height: H },
+              audio: audioPrep ? { codec: 'aac', numberOfChannels: audioPrep.numberOfChannels, sampleRate: audioPrep.sampleRate } : undefined,
+              fastStart: 'in-memory',
+              firstTimestampBehavior: 'offset'
+            });
+
+            if (audioPrep) {
+              this.setLyricsExportBusy(true, 'Encoding AAC audio track\u2026', 3);
+              await encodeAudioSliceToMuxer(muxer, audioPrep);
+            }
+            if (this.lyrics.cancelExport) {
+              this.setLyricsExportBusy(false, 'Export cancelled.', 0);
+              return;
+            }
+
+            let encErr = null;
+            vEnc = new VideoEncoder({
+              output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+              error: e => { encErr = e; }
+            });
+            vEnc.configure(vCfg);
+
+            const frameDurUs = Math.round(1_000_000 / fps);
+            const tStartWall = performance.now();
+            let lastUiWall = 0;
+
+            for (let i = 0; i < totalFrames; i++) {
+              if (this.lyrics.cancelExport) break;
+              if (encErr) throw encErr;
+
+              const tSec = range.start + i / fps;
+              const activePlan = this.renderLyricsFrame(eg, W, H, tSec);
+
+              const vf = new VideoFrame(expCanvas, {
+                timestamp: Math.round((i * 1_000_000) / fps),
+                duration: frameDurUs
+              });
+              vEnc.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+              vf.close();
+
+              while (vEnc.encodeQueueSize > 8) {
+                if (this.lyrics.cancelExport || encErr) break;
+                await new Promise(r => setTimeout(r, 4));
+              }
+
+              const nowWall = performance.now();
+              if (i === 0 || i === totalFrames - 1 || nowWall - lastUiWall >= 90) {
+                lastUiWall = nowWall;
+                blitPreview();
+                this.updateTransportDisplay(tSec, activePlan);
+                const pct = Math.round(((i + 1) / totalFrames) * 96);
+                const wallElapsedSec = Math.max(0.05, (nowWall - tStartWall) / 1000);
+                const speedX = ((i + 1) / fps) / wallElapsedSec;
+                this.setLyricsExportBusy(
+                  true,
+                  `Encoding MP4${audioPrep ? ' + audio' : ''} \u00b7 ${i + 1}/${totalFrames} (${pct}%) \u00b7 ${speedX.toFixed(1)}\u00d7`,
+                  pct
+                );
+                await new Promise(r => setTimeout(r, 0));
+              }
+            }
+
+            if (this.lyrics.cancelExport) {
+              try { vEnc.close(); } catch (_) {}
+              this.setLyricsExportBusy(false, 'Export cancelled.', 0);
+              return;
+            }
+
+            this.setLyricsExportBusy(true, 'Finalizing MP4 container\u2026', 98);
+            await vEnc.flush();
+            vEnc.close();
+            vEnc = null;
+            if (encErr) throw encErr;
+
+            muxer.finalize();
+            const blob = new Blob([target.buffer], { type: 'video/mp4' });
+            if (!blob.size) throw new Error('Encoder produced empty MP4');
+
+            downloadBlob(blob, `${this.lyricsSlug()}.mp4`);
+            const elapsedSec = ((performance.now() - tStartWall) / 1000).toFixed(1);
+            this.setLyricsExportBusy(
+              false,
+              `Saved MP4${audioPrep ? ' + AAC audio' : ''} \u00b7 ${totalFrames} exact frames @ ${fps} fps (${(blob.size / 1048576).toFixed(1)} MB in ${elapsedSec}s)`,
+              100
+            );
+            return;
+          }
+        } catch (err) {
+          if (vEnc) { try { vEnc.close(); } catch (_) {} }
+          if (!mime) {
+            this.setLyricsExportBusy(false, `MP4 export error: ${err.message || err}`, 0);
+            return;
+          }
+          // Fall through to legacy MediaRecorder only if WebCodecs unexpectedly failed
+        }
+      }
+
+      // 2. Legacy MediaRecorder fallback (for browsers without WebCodecs)
       if (useAudio) {
-        // Real-time audio-clock locked muxed video + audio recording
         let audioCtx = null, srcNode = null;
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -12914,7 +13255,7 @@
           const stopped = new Promise(r => { rec.onstop = r; });
 
           this.renderLyricsFrame(eg, W, H, range.start);
-          previewCtx.drawImage(expCanvas, 0, 0);
+          blitPreview();
 
           const startAudioOffset = Math.min(decoded.duration, Math.max(0, range.start));
           const playDur = Math.max(0.1, Math.min(range.dur, decoded.duration - startAudioOffset));
@@ -12931,7 +13272,7 @@
               const elapsed = Math.max(0, audioCtx.currentTime - ctxStart);
               const tSec = range.start + elapsed;
               this.renderLyricsFrame(eg, W, H, tSec);
-              previewCtx.drawImage(expCanvas, 0, 0);
+              blitPreview();
               this.updateTransportDisplay(tSec, this.findActivePlan(tSec));
 
               const pct = Math.min(100, (elapsed / range.dur) * 100);
@@ -12962,7 +13303,6 @@
         return;
       }
 
-      // Real-time paced silent video export (reliable across MP4 & WebM encoders)
       const stream = expCanvas.captureStream(fps);
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16e6 });
       const chunks = [];
@@ -12970,7 +13310,7 @@
       const stopped = new Promise(r => { rec.onstop = r; });
 
       this.renderLyricsFrame(eg, W, H, range.start);
-      previewCtx.drawImage(expCanvas, 0, 0);
+      blitPreview();
       rec.start(250);
 
       const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -12979,8 +13319,8 @@
         if (this.lyrics.cancelExport) break;
         const tSec = range.start + i / fps;
         this.renderLyricsFrame(eg, W, H, tSec);
-        previewCtx.drawImage(expCanvas, 0, 0);
         if (i % Math.max(1, Math.round(fps / 4)) === 0) {
+          blitPreview();
           const pct = Math.round((i / totalFrames) * 100);
           this.updateTransportDisplay(tSec, this.findActivePlan(tSec));
           this.setLyricsExportBusy(true, `Recording ${fmtTime(i / fps)} / ${fmtTime(range.dur)} (${pct}%)`, pct);
@@ -13028,7 +13368,10 @@
         if (this.lyrics.cancelExport) break;
         const tSec = range.start + i / fps;
         this.renderLyricsFrame(eg, W, H, tSec);
-        previewCtx.drawImage(expCanvas, 0, 0);
+        if (i % 6 === 0) {
+          previewCtx.setTransform(1, 0, 0, 1, 0, 0);
+          previewCtx.drawImage(expCanvas, 0, 0, this.lcv.width, this.lcv.height);
+        }
         const blob = await new Promise(r => expCanvas.toBlob(r, 'image/png'));
         files.push({ name: `frame_${String(i + 1).padStart(5, '0')}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
         if (i % 6 === 0) {
@@ -13550,8 +13893,9 @@
 
       // Update poster video button label
       const pvBtn = document.getElementById('poster-export-video');
-      pvBtn.textContent = this.vmimeNoAudio
-        ? `Export ${this.vmimeNoAudio.includes('mp4') ? 'MP4' : 'WebM'} loop`
+      const hasPosterVid = canWebCodecsMP4() || !!this.vmimeNoAudio;
+      pvBtn.textContent = hasPosterVid
+        ? `Export ${(canWebCodecsMP4() || (this.vmimeNoAudio && this.vmimeNoAudio.includes('mp4'))) ? 'MP4' : 'WebM'} loop`
         : 'Video export unavailable';
 
       // Set initial demo lyrics in textarea
@@ -14065,9 +14409,11 @@
 
       // Update export video button label
       const useAudio = !!(this.lyrics.audioArrayBuf && this.lyrics.includeAudio);
+      const hasWebCodecs = canWebCodecsMP4();
       const mime = useAudio ? this.vmimeWithAudio : this.vmimeNoAudio;
-      const ext = mime && mime.includes('mp4') ? 'MP4' : 'WebM';
-      document.getElementById('lyrics-export-video').textContent = mime
+      const canVid = hasWebCodecs || !!mime;
+      const ext = (hasWebCodecs || (mime && mime.includes('mp4'))) ? 'MP4' : 'WebM';
+      document.getElementById('lyrics-export-video').textContent = canVid
         ? `Export ${ext} (${fmtTime(range.dur)}${useAudio ? ' + audio' : ''})`
         : 'Video export unavailable';
 
